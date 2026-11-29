@@ -6,18 +6,18 @@
 #include "movegen.h"
 #include "position.h"
 
-constexpr Score BAD_QUIET_MIN      = (UINT16_MAX / 4) * 0;
-constexpr Score BAD_CAPTURE_MIN    = (UINT16_MAX / 4) * 1;
-constexpr Score GOOD_QUIET_MIN     = (UINT16_MAX / 4) * 2;
-constexpr Score GOOD_CAPTURE_MIN   = (UINT16_MAX / 4) * 3;
+constexpr Score BAD_QUIET_MIN     = (UINT16_MAX / 4) * 0;
+constexpr Score BAD_CAPTURE_MIN   = (UINT16_MAX / 4) * 1;
+constexpr Score GOOD_QUIET_MIN    = (UINT16_MAX / 4) * 2;
+constexpr Score GOOD_CAPTURE_MIN  = (UINT16_MAX / 4) * 3;
 
-constexpr Score BAD_QUIET_BASE     = BAD_QUIET_MIN    + (UINT16_MAX / 8);
-constexpr Score BAD_CAPTURE_BASE   = BAD_CAPTURE_MIN  + (UINT16_MAX / 8);
-constexpr Score GOOD_QUIET_BASE    = GOOD_QUIET_MIN   + (UINT16_MAX / 8);
-constexpr Score GOOD_CAPTURE_BASE  = GOOD_CAPTURE_MIN + (UINT16_MAX / 8);
+constexpr Score BAD_QUIET_BASE    = BAD_QUIET_MIN    + (UINT16_MAX / 8);
+constexpr Score BAD_CAPTURE_BASE  = BAD_CAPTURE_MIN  + (UINT16_MAX / 8);
+constexpr Score GOOD_QUIET_BASE   = GOOD_QUIET_MIN   + (UINT16_MAX / 8);
+constexpr Score GOOD_CAPTURE_BASE = GOOD_CAPTURE_MIN + (UINT16_MAX / 8);
 
-constexpr Score MAX_SCORE          = UINT16_MAX;
-constexpr Score SEEN_BY_PAWN_MALUS = 50;
+constexpr Score MAX_SCORE            = UINT16_MAX;
+constexpr Score THREAT_BY_PAWN_MALUS = 50;
 
 void insertion_sort(EMove* begin, EMove* end) {
 
@@ -35,7 +35,7 @@ void insertion_sort(EMove* begin, EMove* end) {
 template<Color Us, GenType GenT>
 void MoveList<Us, GenT>::sort() {
 
-    Bitboard seen_by_pawn = pawn_attacks<!Us>(pos.bb(!Us, PAWN));
+    Bitboard threat_by_pawn = pawn_attacks<!Us>(pos.bb(!Us, PAWN));
 
     for (EMove& m : *this) {
         if constexpr (GenT == ALL) {
@@ -78,8 +78,8 @@ void MoveList<Us, GenT>::sort() {
 
             score += promo;
 
-            if (square_bb(to) & seen_by_pawn)
-                score -= SEEN_BY_PAWN_MALUS;
+            if (square_bb(to) & threat_by_pawn)
+                score -= THREAT_BY_PAWN_MALUS;
 
             set_score(m, score);
 
@@ -93,7 +93,7 @@ void MoveList<Us, GenT>::sort() {
             PieceType captured   = pos.piece_type_on(to);
             bool      threatened = square_bb(to) & pos.threats<Us>();
 
-            if (square_bb(to) & seen_by_pawn)
+            if (square_bb(to) & threat_by_pawn)
                 score -= 500;
 
             score += piece_weight(captured) - piece_weight(pt) * threatened;

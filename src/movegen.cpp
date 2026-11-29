@@ -139,31 +139,31 @@ EMove* generate(const Position& pos, EMove *list) {
         GenT == CAPTURES ? pos.bb(Them) : ~pos.bb(Us)
     );
 
-    for (Bitboard b = pos.bb(Us, KNIGHT) & no_pin; b; clear_lsb(b)) {
-        Square from = bsf(b);
+    for (Bitboard bb = pos.bb(Us, KNIGHT) & no_pin; bb; clear_lsb(bb)) {
+        Square from = bsf(bb);
         list = make_moves(list, from, knight_attacks(from) & target);
     }
 
     const Bitboard bishop_queen = pos.bb(Us, BISHOP) | pos.bb(Us, QUEEN);
     const Bitboard rook_queen   = pos.bb(Us, ROOK) | pos.bb(Us, QUEEN);
 
-    for (Bitboard b = bishop_queen & no_pin; b; clear_lsb(b)) {
-        Square from = bsf(b);
+    for (Bitboard bb = bishop_queen & no_pin; bb; clear_lsb(bb)) {
+        Square from = bsf(bb);
         list = make_moves(list, from, bishop_attacks(from, occupied) & target);
     }
 
-    for (Bitboard b = bishop_queen & pinned; b; clear_lsb(b)) {
-        Square from = bsf(b);
+    for (Bitboard bb = bishop_queen & pinned; bb; clear_lsb(bb)) {
+        Square from = bsf(bb);
         list = make_moves(list, from, bishop_attacks(from, occupied) & target & align_mask(ksq, from));
     }
 
-    for (Bitboard b = rook_queen & no_pin; b; clear_lsb(b)) {
-        Square from = bsf(b);
+    for (Bitboard bb = rook_queen & no_pin; bb; clear_lsb(bb)) {
+        Square from = bsf(bb);
         list = make_moves(list, from, rook_attacks(from, occupied) & target);
     }
 
-    for (Bitboard b = rook_queen & pinned; b; clear_lsb(b)) {
-        Square from = bsf(b);
+    for (Bitboard bb = rook_queen & pinned; bb; clear_lsb(bb)) {
+        Square from = bsf(bb);
         list = make_moves(list, from, rook_attacks(from, occupied) & target & align_mask(ksq, from));
     }
 

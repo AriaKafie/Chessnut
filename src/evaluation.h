@@ -5,10 +5,10 @@
 #include "position.h"
 #include "types.h"
 
-inline int psq[COLOR_NB][KING + 1][SQUARE_NB];
+inline int8_t psq[COLOR_NB][KING + 1][SQUARE_NB];
 
 inline void eval_init() {
-    int psq_base[KING + 1][SQUARE_NB] = {
+    int8_t psq_base[KING + 1][SQUARE_NB] = {
         /*ENDGAME_PAWN*/ {
             0,   0,  0,  0,  0,  0,  0,  0,
             90, 90, 90, 90, 90, 90, 90, 90,
@@ -89,7 +89,7 @@ inline void eval_init() {
 
             Square sq = A8;
 
-            for (int i : psq_base[pt])
+            for (int8_t i : psq_base[pt])
                 psq[c][pt][relative_square(sq--, c)] = i;
         }
     }
@@ -126,12 +126,13 @@ int psq_score(PieceType pt, Square sq) {
 
 template<Color Us>
 int material_count(const Position& pos) {
-    return
-        100 * (popcount(pos.bb(Us, PAWN  )) - popcount(pos.bb(!Us, PAWN  ))) +
-        300 * (popcount(pos.bb(Us, KNIGHT)) - popcount(pos.bb(!Us, KNIGHT))) +
-        300 * (popcount(pos.bb(Us, BISHOP)) - popcount(pos.bb(!Us, BISHOP))) +
-        500 * (popcount(pos.bb(Us, ROOK  )) - popcount(pos.bb(!Us, ROOK  ))) +
-        900 * (popcount(pos.bb(Us, QUEEN )) - popcount(pos.bb(!Us, QUEEN )));
+#define piece_count(pt) (popcount(pos.bb(Us, pt)) - popcount(pos.bb(!Us, pt)))
+    return 100 * piece_count(PAWN)   +
+           300 * piece_count(KNIGHT) +
+           300 * piece_count(BISHOP) +
+           500 * piece_count(ROOK)   +
+           900 * piece_count(QUEEN);
+#undef piece_count
 }
 
 template<Color Us, Color Them = !Us>
@@ -151,12 +152,19 @@ int evaluate(const Position& pos)
     int pawns567 = popcount(friendly_pawn & Rank567) - popcount(opponent_pawn & Rank234);
 
     int midgame_pawn_psq = 0;
+    int endgame_pawn_psq = 0;
 
-    for (Bitboard bb = friendly_pawn; bb; clear_lsb(bb))
-        midgame_pawn_psq += psq_score<Us>(PAWN, bsf(bb));
+    for (Bitboard bb = friendly_pawn; bb; clear_lsb(bb)) {
+        Square sq = bsf(bb);
+        midgame_pawn_psq += psq_score<Us>(PAWN, sq);
+        endgame_pawn_psq += psq_score<Us>(ENDGAME_PAWN, sq);
+    }
 
-    for (Bitboard bb = opponent_pawn; bb; clear_lsb(bb))
-        midgame_pawn_psq -= psq_score<Them>(PAWN, bsf(bb));
+    for (Bitboard bb = opponent_pawn; bb; clear_lsb(bb)) {
+        Square sq = bsf(bb);
+        midgame_pawn_psq -= psq_score<Them>(PAWN, sq);
+        endgame_pawn_psq -= psq_score<Them>(ENDGAME_PAWN, sq);
+    }
 
     int nbrq_psq = 0;
 
@@ -177,14 +185,6 @@ int evaluate(const Position& pos)
 
     const int passers234 = popcount(friendly_passers & Rank234) - popcount(opponent_passers & Rank567);
     const int passers567 = popcount(friendly_passers & Rank567) - popcount(opponent_passers & Rank234);
-
-    int endgame_pawn_psq = 0;
-
-    for (Bitboard bb = friendly_pawn; bb; clear_lsb(bb))
-        endgame_pawn_psq += psq_score<Us>(ENDGAME_PAWN, bsf(bb));
-
-    for (Bitboard bb = opponent_pawn; bb; clear_lsb(bb))
-        endgame_pawn_psq -= psq_score<Them>(ENDGAME_PAWN, bsf(bb));
 
     int endgame_king_psq = psq_score<Us  >(ENDGAME_KING, pos.king_sq<Us  >())
                          - psq_score<Them>(ENDGAME_KING, pos.king_sq<Them>());
