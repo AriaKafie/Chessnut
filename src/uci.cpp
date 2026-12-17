@@ -10,6 +10,22 @@
 #include "search.h"
 #include "transpositiontable.h"
 
+Move uci_to_move(const Position& pos, const std::string& uci) {
+
+#define utm(C)                         \
+    [&]() {                            \
+        MoveList<C> ml(pos);           \
+        for (Move m : ml)              \
+            if (move_to_uci(m) == uci) \
+                return m;              \
+        return NULLMOVE;               \
+    }()
+    
+    return pos.white_to_move() ? utm(WHITE)
+                               : utm(BLACK);
+#undef utm
+}
+
 void position(Position& pos, std::istringstream& is) {
 
     std::string fen, token;
@@ -117,20 +133,4 @@ void UCI::loop()
             for (Move m; is >> token && (m = uci_to_move(pos, token)); pos.commit_move(m));
         
     } while (cmd != "quit");
-}
-
-Move uci_to_move(const Position& pos, const std::string& uci) {
-
-#define utm(C)                         \
-    [&]() {                            \
-        MoveList<C> ml(pos);           \
-        for (Move m : ml)              \
-            if (move_to_uci(m) == uci) \
-                return m;              \
-        return NULLMOVE;               \
-    }()
-    
-    return pos.white_to_move() ? utm(WHITE)
-                               : utm(BLACK);
-#undef utm
 }
